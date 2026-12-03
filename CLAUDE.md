@@ -84,7 +84,9 @@ the last mark so it shows through do not disturb.
 
 - the bar: a `Layer::Top` surface anchored bottom/left/right, `BAR_HEIGHT` (48px) plus
   `ISLAND_MAX_HEIGHT` (480px) of transparent headroom tall, with a `BAR_HEIGHT` exclusive
-  zone. Its input region follows the bar and the open island.
+  zone. Its input region follows the bar and the open island. It takes the keyboard
+  (`Keyboard::Exclusive`) only while that output's `State::typing` is on, as while the Wi-Fi
+  panel asks for a password.
 - the outside-press catcher: a `Layer::Top` surface kept at 1×1 with no input while no
   island is open, and stretched over the whole output, minus the bar's input region, while
   one is. A press on it closes every island (`catch_outside_presses` in `main.rs`). An island
