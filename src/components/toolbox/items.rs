@@ -20,7 +20,7 @@ use ui_core::{geometry::LayoutRect, util::elide};
 use crate::{
     dbus::warp::WarpCommand,
     state::State,
-    system::{BatteryState, Network, PowerProfile, SystemCommand, SystemStatus},
+    system::{BatteryState, PowerProfile, SystemCommand, SystemStatus},
     ui::{measure, palette, Eased},
 };
 
@@ -294,18 +294,22 @@ fn toggle(
 
 /// The toolbox's contents. Their order is the order in the bar, and in the panel within each
 /// [`DetailWidth`].
-pub fn items(state: &State) -> Vec<Item> {
+/// `open_wifi` opens the Wi-Fi panel, which the Wi-Fi tile does.
+pub fn items(state: &State, open_wifi: impl Fn() + 'static) -> Vec<Item> {
     let system = state.system;
     let warp = state.warp;
     let warp_commands = state.commands.warp.clone();
     let profile_commands = state.commands.system.clone();
     let variant = state.clone();
 
-    fn network(status: &SystemStatus) -> (&'static Symbol, String) {
-        match &status.network {
-            Network::Wifi(name) => (icons::WIFI, name.clone()),
-            Network::Wired(name) => (icons::LAN, format!("有線: {name}")),
-            Network::Disconnected => (icons::WIFI_OFF, "未接続".to_string()),
+    // Reads `shell-network`, which tracks like a signal; the status isn't needed.
+    fn network(_: &SystemStatus) -> (&'static Symbol, String) {
+        let net = anti_webui::shell::network();
+        match (net.wifi(), net.wired().filter(|w| w.connected)) {
+            (Some(ap), _) => (icons::WIFI, ap.ssid),
+            (None, Some(wired)) => (icons::LAN, format!("有線: {}", wired.interface)),
+            (None, None) if !net.wifi_enabled() => (icons::WIFI_OFF, "オフ".to_string()),
+            (None, None) => (icons::WIFI_OFF, "未接続".to_string()),
         }
     }
     fn bluetooth(status: &SystemStatus) -> (&'static Symbol, String) {
@@ -423,7 +427,12 @@ pub fn items(state: &State) -> Vec<Item> {
             bar_icon: Rc::new(|s| Some(network(s).0)),
             icon_at: tile_icon_at,
             icon_fades: false,
-            view: tile(state, "Wi-Fi", network, None, false),
+            view: div()
+                .size_full()
+                .cursor(CursorIcon::Pointer)
+                .on_click(move |_| open_wifi())
+                .child(tile(state, "Wi-Fi", network, Some(sized_icon(icons::CHEVRON_RIGHT, ICON_SIZE).flex_none().into_view()), false))
+                .into_view(),
         },
         Item {
             width: DetailWidth::Full,

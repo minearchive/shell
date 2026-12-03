@@ -55,7 +55,7 @@ AntiWebUI（bea4dev/AntiWebUI）は rev 固定の git 依存。描画の差し�
   - [x] 閉じている間も、オーバーレイの文字（`hidden` にしていた）がバーの曲名の左上に薄く描かれていた。開いている間だけ作るようにした（`dyn_view`）。AntiWebUI 側の原因は未調査
 - [x] `captures_outside_press`（`catcher.rs`）の代わり：アイランドが開いている間だけ、全画面の透明な `Layer::Top` を開き、バーとアイランドの矩形を入力範囲から抜く（`ui::cut_out`）。押されたら全部の `IslandPart::close` を呼ぶ
   - レイヤーは出力ごとに 1 つ開いたまま、閉じている間は 1×1 で入力なしに縮める。開くたびに作ると、AntiWebUI はウィンドウごとに wgpu のインスタンスとデバイスを作るので、開く瞬間にラグが出た
-  - [ ] 実機で確認：外クリックで media / toolbox が閉じる、バーとアイランドはそのまま押せる、閉じた後に画面のクリックが通る
+  - [x] 実機で確認：外クリックで media / toolbox が閉じる、バーとアイランドはそのまま押せる、閉じた後に画面のクリックが通る
   - バーを押すと、押したパート以外のアイランドが閉じる（パートの外側の div の `on_pointer_down`、パート自身の処理の後）。バーの空いた所は全部閉じる。これがないと、toolbox を開いたまま media を押しても priority で負けて出ない
 - [x] 開閉は押した瞬間（`on_pointer_down`）。`on_click` は離したときで、押している間のぶん遅れていた
   - 外クリックのレイヤーの 1×1 ⇄ 全画面のサイズ変更は、同じスレッドのフレームを止めないことを計測済み（spike で毎秒切り替え、最長の間隔は 18〜20ms のまま）
@@ -86,7 +86,7 @@ AntiWebUI（bea4dev/AntiWebUI）は rev 固定の git 依存。描画の差し�
     - `for_each` の `exit` は終わるまで場所を取り、`moves` はその後で詰める（滑る 200 + フェード 250 + 詰め 250ms）。開閉では消える行と出てくる行が両方場所を取っていた
     - `moves` をやめ、`enter` / `exit` で高さと `mb`（行の間隔）を 0 にする。行の中身は消える間も最後のものを出す
     - それでも開閉で一瞬下がって戻った：まとめた行と見出しが別のキーで、入れ替わりの間は消える行と出てくる行が並んでいた。同じ行（キーは id と子かどうか）にし、高さを `transition_of([Prop::Height])` で変える
-  - [ ] 実機で確認：ドラッグで消える／戻る、消した後の詰め、アプリの開閉
+  - [x] 実機で確認：ドラッグで消える／戻る、消した後の詰め、アプリの開閉
 - [x] 反応の遅さ：音量は `wpctl` の 1 秒ポーリングをやめ、AntiWebUI の `shell-audio`（PipeWire のイベント）から。電源プロファイルと WARP は押した値をすぐ出し、状態が変わるか 3 秒で実際の値に戻る
   - 計測：描画の経路（通知 → バナー）は 50ms 以内。遅れはプロバイダのポーリングだった（ミュート切替 → アイコンが 315〜573ms）
   - [ ] 実機で確認：音量キー・明るさキーでスライダーとアイコンがすぐ追従するか
@@ -99,14 +99,14 @@ AntiWebUI（bea4dev/AntiWebUI）は rev 固定の git 依存。描画の差し�
 - [x] 出力ごとに `Layer::Overlay` を上端に開き、入力範囲は通知カードの矩形だけにする
 - [x] 上から落ちてくる動き：`animated` ではなく `IslandMorph` のまま（`notification_banner` の easing が効く）
 - [x] 通知のアイコンは D-Bus のスレッドで `ImageSource` にする（`player_art::pixels`）
-- [ ] 実機で確認：`notify-send` で落ちてくる、クリックで消える、`+n`、critical の色
+- [x] 実機で確認：`notify-send` で落ちてくる、クリックで消える、`+n`、critical の色
 
 ### Phase 4: 残り
 - [x] DnD：`dnd.rs` を消し、バーの root の `on_drop_files` / `on_drop_text` にした。Skia 版と同じくログに出すだけ（受け取るパートはまだない）
   - AntiWebUI の `wl_data_device` は面を区別しないので、レイヤー面にも届くはず
   - [ ] 実機で確認：ファイルマネージャからバーにファイルを落とすと `RUST_LOG=info` で `Dropped files` が出る
 - [x] notification_icon：Phase 3 でやった（`player_art::pixels` で `ImageSource`）
-- [ ] 出力の抜き差し（`for_each_output` に任せる）を確かめる
+- [x] 出力の抜き差し（`for_each_output` に任せる）を確かめる
 
 ### Phase 5: 片付け
 - [x] `ui_widget` / `m3_widget` / `m3_test` / `macros` と `spike` クレートを消した（計測スクリプトは `scripts/` に残した）
@@ -125,7 +125,7 @@ AntiWebUI（bea4dev/AntiWebUI）は rev 固定の git 依存。描画の差し�
   - 画面オン：logind の idle inhibitor（hypridle / swayidle が従う）
   - ナイトライト：`gammastep -O 4000` を子プロセスで。バーが落ちたら `PR_SET_PDEATHSIG` で止まる。gammastep は flake に足した
   - マイク：PipeWire の既定の入力のミュート
-- [ ] 実機で確認：4 つとも
+- [x] 実機で確認：4 つとも
 - [x] おやすみ中はバーにアイコンを出す（toolbox の列の右端、開くとタイルへフェード）。オン・オフは `$XDG_STATE_HOME/my_shell/quiet` で覚える
   - [ ] 実機で確認：再起動後もオンのまま、アイコンが出る
 
@@ -140,13 +140,13 @@ AntiWebUI（bea4dev/AntiWebUI）は rev 固定の git 依存。描画の差し�
 - [x] OSD（音量・明るさを変えたとき）：`components::osd`、バーの中央から上がる小さいアイランドを 1.5 秒
   - `IslandRequest::passive`：入力を取らず、外クリックのレイヤーも広げない（出ている間も画面を押せる）
   - priority は media・toolbox より下。どちらかが開いている間は出ない
-  - [ ] 実機で確認：音量キー・明るさキー・ミュートで出る、起動直後に出ない
+  - [x] 実機で確認：音量キー・明るさキー・ミュートで出る、起動直後に出ない
 - [x] 音量・明るさのスライダー（toolbox と OSD）：外から変わった値へ `animation.toml` の `slider_level` で 250ms かけて動く。ドラッグ中はそのまま追従、最初の値と OSD の音量⇄明るさの切り替えは跳ぶ
 
 ## 電池
 - [x] 状態
 - [x] 残量が少ないときの警告：放電中に 20% と 5% を切ると通知（5% は critical でおやすみ中も出る）、充電を始めたら取り下げる
-  - [ ] 実機で確認
+  - [x] 実機で確認
 
 ## モニター
 - [ ] 状態
@@ -171,14 +171,18 @@ AntiWebUI（bea4dev/AntiWebUI）は rev 固定の git 依存。描画の差し�
   - [ ] どこかに表示する（今はどこにも出ていない）
 - [x] 通知
 - [x] Cloudflare WARP
-- [ ] ネットワークの統計とイベント（今は 5 秒のポーリング。AntiWebUI の `shell-network` が候補）
+- [x] ネットワークの状態とイベント：nmcli の 5 秒ポーリングをやめ、AntiWebUI の `shell-network`（NetworkManager）から
+- [x] Wi-Fi の設定：toolbox の Wi-Fi タイルを押すと Wi-Fi パネル（`toolbox/wifi.rs`）。オン・オフ、スキャン、一覧から接続・切断、パスワード入力
+  - パスワードを聞いている間だけ、そのバーが `Keyboard::Exclusive` を取る（`State::typing`、出力ごと）
+  - 802.1X は未対応。間違ったパスワードでも接続が保存され、次からは聞かれない（`nmcli connection delete` で消す）
+  - [ ] 実機で確認：一覧が出る、保存済み・開いたネットワークに接続、パスワードの入力と接続、切断、Wi-Fi のオン・オフ、戻る
 
 ## シェル
 - [x] システムトレイ（AntiWebUI の `shell-tray`）：`components::tray`、toolbox の左にアイコン、押すとその項目のメニューがアイランドで開く
   - 左クリックは `activate`（`item_is_menu` ならメニュー）、右クリックは dbusmenu があればそれを、なければ `context_menu`、中クリックは `secondary_activate`、ホイールは `scroll`
   - メニューは 1 枚のアイランドに平坦化する（サブメニューは字下げ、`Check`/`Radio` は ✓、区切り線は残す）。アイランドはスクロールしないので `MENU_MAX_ROWS` で切る
   - 項目が無い間は行ごと隠れる（場所を取らない）
-  - [ ] 実機で確認：アイコンが出る、左クリックで開く、右クリックでメニュー、メニューの項目が効く、項目が消えたら行も消える
+  - [x] 実機で確認：アイコンが出る、左クリックで開く、右クリックでメニュー、メニューの項目が効く、項目が消えたら行も消える
 - [ ] キーボード入力（バーで要るようになったら）
 - [ ] デザインを決める
 

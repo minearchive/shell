@@ -2,7 +2,7 @@
 
 A component is a function in `src/components/` that takes `&State` and returns a `Part`
 (`src/ui.rs`). `clock.rs` is the smallest; `media.rs` has an island and an overlay;
-`toolbox/` has two panels in one island; `osd.rs` is an island with no place in the bar.
+`toolbox/` has three panels in one island (controls, notifications, Wi-Fi); `osd.rs` is an island with no place in the bar.
 
 ## 1. A part in the bar
 

@@ -3,6 +3,7 @@
 
 mod items;
 mod notifications;
+mod wifi;
 
 use std::{collections::HashSet, rc::Rc};
 
@@ -34,6 +35,8 @@ const BADGE_TEXT: f32 = 11.0;
 enum Panel {
     Controls,
     Notifications,
+    /// Opened from the controls' Wi-Fi tile.
+    Wifi,
 }
 
 /// Where each entry goes in the panel, and the panel's height: captions on top, then
@@ -94,10 +97,10 @@ fn row_width(icons: usize) -> f32 {
 
 pub fn toolbox(state: &State) -> Part {
     let system = state.system;
-    let (items, views): (Vec<_>, Vec<_>) =
-        items(state).into_iter().map(|i| ((i.width, i.height, i.bar_icon, i.icon_at, i.icon_fades), i.view)).unzip();
-    let items: Rc<[_]> = items.into();
     let open = signal(None::<Panel>);
+    let (items, views): (Vec<_>, Vec<_>) =
+        items(state, move || open.set(Some(Panel::Wifi))).into_iter().map(|i| ((i.width, i.height, i.bar_icon, i.icon_at, i.icon_fades), i.view)).unzip();
+    let items: Rc<[_]> = items.into();
     // The panel last opened, still shown while the island collapses.
     let shown = signal(Panel::Controls);
     let expanded = signal(HashSet::new());
@@ -135,6 +138,7 @@ pub fn toolbox(state: &State) -> Part {
         let height = match open.get()? {
             Panel::Controls => layout.with(|l| l.1),
             Panel::Notifications => notifications::PANEL_HEIGHT,
+            Panel::Wifi => wifi::PANEL_HEIGHT,
         };
         Some(IslandRequest {
             width: PANEL_WIDTH,
@@ -154,6 +158,10 @@ pub fn toolbox(state: &State) -> Part {
                 .child(
                     notifications::panel(state, expanded)
                         .dyn_style(move |s| if shown.get() == Panel::Notifications { s } else { s.hidden() }),
+                )
+                .child(
+                    wifi::panel(state, move || open.get() == Some(Panel::Wifi), move || open.set(Some(Panel::Controls)))
+                        .dyn_style(move |s| if shown.get() == Panel::Wifi { s } else { s.hidden() }),
                 )
                 .into_view(),
             close: Rc::new(move || open.set(None)),

@@ -84,7 +84,9 @@ the last mark so it shows through do not disturb.
 
 - the bar: a `Layer::Top` surface anchored bottom/left/right, `BAR_HEIGHT` (48px) plus
   `ISLAND_MAX_HEIGHT` (480px) of transparent headroom tall, with a `BAR_HEIGHT` exclusive
-  zone. Its input region follows the bar and the open island.
+  zone. Its input region follows the bar and the open island. It takes the keyboard
+  (`Keyboard::Exclusive`) only while that output's `State::typing` is on, as while the Wi-Fi
+  panel asks for a password.
 - the outside-press catcher: a `Layer::Top` surface kept at 1×1 with no input while no
   island is open, and stretched over the whole output, minus the bar's input region, while
   one is. A press on it closes every island (`catch_outside_presses` in `main.rs`). An island
@@ -133,6 +135,7 @@ row while there are no items.
 | KDE Connect | `src/dbus/kdeconnect/` | logged only |
 | Cloudflare WARP | `src/dbus/warp.rs` | `warp` |
 | System status (5s poll) | `src/system.rs` | `system` |
+| Networks | AntiWebUI `shell-network` (NetworkManager) | read directly by the toolbox's Wi-Fi tile and panel (`src/components/toolbox/wifi.rs`), not in `State` |
 | System tray | AntiWebUI `shell-tray` | read directly by `src/components/tray.rs`, not in `State` |
 | Toolbox toggles | `src/toggles.rs` | holds the inhibitor and the night light; remembers do not disturb |
 | Low battery warning | `src/state.rs` | `notifications`, derived from `system` |
