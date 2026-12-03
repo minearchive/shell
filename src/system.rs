@@ -1,4 +1,4 @@
-//! Status of the machine itself: network, Bluetooth, audio, backlight, battery.
+//! Status of the machine itself: Bluetooth, audio, backlight, battery.
 
 use std::{collections::HashMap, fs, path::Path, thread, time::Duration};
 
@@ -17,14 +17,6 @@ const COMMAND_TIMEOUT: Duration = Duration::from_secs(2);
 
 const POWER_SUPPLIES: &str = "/sys/class/power_supply";
 const BLUETOOTH_ADAPTERS: &str = "/sys/class/bluetooth";
-
-#[derive(Clone, Debug, Default, PartialEq)]
-pub enum Network {
-    #[default]
-    Disconnected,
-    Wifi(String),
-    Wired(String),
-}
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Bluetooth {
@@ -106,7 +98,6 @@ trait PowerProfiles {
 /// `None` means the machine has no such thing, or its tool is unavailable.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SystemStatus {
-    pub network: Network,
     pub bluetooth: Bluetooth,
     pub volume: Option<Volume>,
     /// 0 to 1.
@@ -196,9 +187,6 @@ async fn run(sender: Sender<SystemStatus>, mut cmd_rx: mpsc::UnboundedReceiver<S
 }
 
 async fn read_slow(status: &mut SystemStatus) {
-    status.network = run_tool("nmcli", &["-t", "-f", "TYPE,STATE,CONNECTION", "dev"])
-        .await
-        .map_or(Network::Disconnected, |output| parse_network(&output));
     // Without an adapter there is nothing to ask, and bluetoothctl would wait until
     // the timeout if bluetoothd never started because of that.
     let has_adapter = fs::read_dir(BLUETOOTH_ADAPTERS).is_ok_and(|mut dir| dir.next().is_some());
@@ -289,27 +277,6 @@ async fn run_tool(program: &str, args: &[&str]) -> Option<String> {
     }
 }
 
-/// Lines of `TYPE:STATE:CONNECTION`, with colons in the name escaped. Wi-Fi wins
-/// over a cable if both are up, since that is what the icon is about.
-fn parse_network(output: &str) -> Network {
-    let mut wired = None;
-    for line in output.lines() {
-        let mut fields = line.splitn(3, ':');
-        let (Some(kind), Some("connected"), Some(name)) =
-            (fields.next(), fields.next(), fields.next())
-        else {
-            continue;
-        };
-        let name = name.replace("\\:", ":");
-        match kind {
-            "wifi" => return Network::Wifi(name),
-            "ethernet" => wired = Some(name),
-            _ => {}
-        }
-    }
-    wired.map_or(Network::Disconnected, Network::Wired)
-}
-
 /// `show` has a `Powered: yes` line, `devices` has `Device <address> <name>` lines.
 fn parse_bluetooth(show: &str, devices: &str) -> Bluetooth {
     Bluetooth {
@@ -394,18 +361,6 @@ mod tests {
             "live: {:?} of {:?}",
             status.power_profile, status.power_profiles
         );
-    }
-
-    #[test]
-    fn parses_network() {
-        let wired = "ethernet:connected:有線接続 1\nloopback:connected (externally):lo\n";
-        assert_eq!(parse_network(wired), Network::Wired("有線接続 1".into()));
-
-        let both = "ethernet:connected:cable\nwifi:connected:My\\:Net\n";
-        assert_eq!(parse_network(both), Network::Wifi("My:Net".into()));
-
-        let down = "wifi:disconnected:\nethernet:unavailable:\n";
-        assert_eq!(parse_network(down), Network::Disconnected);
     }
 
     #[test]

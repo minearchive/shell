@@ -133,6 +133,7 @@ row while there are no items.
 | KDE Connect | `src/dbus/kdeconnect/` | logged only |
 | Cloudflare WARP | `src/dbus/warp.rs` | `warp` |
 | System status (5s poll) | `src/system.rs` | `system` |
+| Networks | AntiWebUI `shell-network` (NetworkManager) | read directly by the toolbox's Wi-Fi tile and panel (`src/components/toolbox/wifi.rs`), not in `State` |
 | System tray | AntiWebUI `shell-tray` | read directly by `src/components/tray.rs`, not in `State` |
 | Toolbox toggles | `src/toggles.rs` | holds the inhibitor and the night light; remembers do not disturb |
 | Low battery warning | `src/state.rs` | `notifications`, derived from `system` |

@@ -77,6 +77,9 @@ pub struct State {
     /// The screen doesn't blank.
     pub awake: Signal<bool>,
     pub night_light: Signal<bool>,
+    /// Something in an island is being typed into, so the bar takes the keyboard. Each
+    /// output's bar gets its own (`main.rs`).
+    pub typing: Signal<bool>,
     pub commands: Rc<Commands>,
 }
 
@@ -223,6 +226,7 @@ impl State {
             quiet,
             awake,
             night_light,
+            typing: signal(false),
             commands: Rc::new(Commands {
                 system: system_commands,
                 warp: warp_commands,

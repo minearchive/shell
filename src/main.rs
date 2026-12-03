@@ -91,7 +91,10 @@ fn main() {
         let theme = state.theme;
         effect(move || anti_webui_md3e::set_color_scheme(theme.with(|t| ui::md3e_scheme(t.theme()))));
         for_each_output(move |output| {
-            let (state, banner_state) = (state.clone(), state.clone());
+            let (mut state, banner_state) = (state.clone(), state.clone());
+            // Per output: only the bar where the password is typed takes the keyboard.
+            let typing = signal(false);
+            state.typing = typing;
             let width = output.logical_size.width as f32;
             let input = signal(Vec::new());
             let catcher_output = output.clone();
@@ -118,7 +121,11 @@ fn main() {
                     bar.view
                 },
             );
-            effect(move || layer.set_input_region(InputRegion::Rects(input.get())));
+            {
+                let layer = layer.clone();
+                effect(move || layer.set_input_region(InputRegion::Rects(input.get())));
+            }
+            effect(move || layer.set_keyboard(if typing.get() { Keyboard::Exclusive } else { Keyboard::None }));
 
             // The notification banner, above the catcher's layer so it keeps its clicks.
             let input = signal(Vec::new());
